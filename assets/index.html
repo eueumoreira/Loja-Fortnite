@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loja do Fortnite — MoreiraGamerr</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,#160b3d 0%,#0b0620 320px);color:#fff;min-height:100vh}
+  header{padding:20px 16px 8px;text-align:center}
+  h1{margin:0;font-size:30px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(90deg,#ffe600,#ff7ad9,#00e5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:#cfc7ff;font-size:14px;margin-top:4px}
+  .card{margin:14px 16px;background:linear-gradient(135deg,#3b1470,#7b1fa2);border:2px solid #ffe600;border-radius:16px;padding:16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .card .lbl{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#ffe9a8}
+  .code{font-size:36px;font-weight:900;letter-spacing:2px;margin:4px 0 10px}
+  button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:800;cursor:pointer}
+  .btn-copy{background:#ffe600;color:#1a0533;width:100%}
+  .btn-copy:active{transform:scale(.98)}
+  .social{display:flex;gap:10px;margin:0 16px}
+  .social button{flex:1;color:#fff}
+  .btn-yt{background:#e62117}
+  .btn-tt{background:#111;border:1px solid #00e5ff}
+  .meta{margin:14px 16px 0;display:flex;justify-content:space-between;gap:10px;color:#cfc7ff;font-size:13px;flex-wrap:wrap}
+  .meta b{color:#fff}
+  .search{margin:12px 16px 0}
+  .search input{width:100%;padding:13px 16px;border-radius:12px;border:1px solid #4a3a8a;background:#1c1145;color:#fff;font-size:16px;outline:none}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;background:#241259;color:#cfc7ff;border:1px solid #4a3a8a;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700}
+  .chip.on{background:#ffe600;color:#1a0533;border-color:#ffe600}
+  section{padding:8px 16px 0}
+  h2{font-size:19px;font-weight:900;text-transform:uppercase;margin:18px 0 10px;color:#ffe600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+  .item{background:#1c1145;border-radius:14px;overflow:hidden;border-bottom:4px solid #888;cursor:pointer}
+  .item img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#2a1a63}
+  .item .info{padding:8px}
+  .item .name{font-size:13px;font-weight:700;line-height:1.25;min-height:32px}
+  .item .type{font-size:11px;color:#a99fe0;text-transform:uppercase;margin-top:2px}
+  .price{display:flex;align-items:center;gap:5px;margin-top:6px;font-weight:900;font-size:15px}
+  .price img{width:16px;height:16px;aspect-ratio:auto;background:none}
+  .price .old{color:#a99fe0;text-decoration:line-through;font-weight:400;font-size:12px}
+  .price .off{background:#00c853;color:#fff;border-radius:6px;padding:1px 5px;font-size:11px}
+  .status{padding:40px 20px;text-align:center;color:#cfc7ff;font-size:16px}
+  .status button{margin-top:14px;background:#ffe600;color:#1a0533}
+  footer{padding:28px 16px 36px;text-align:center;color:#8f84c9;font-size:12px;line-height:1.6}
+  #modal{display:none;position:fixed;inset:0;background:rgba(5,2,20,.88);z-index:10;padding:20px;overflow-y:auto}
+  #modal .box{background:#1c1145;border-radius:18px;max-width:480px;margin:24px auto;padding:18px}
+  #modal img.hero{width:100%;border-radius:12px;aspect-ratio:1;object-fit:cover;background:#2a1a63}
+  #modal h3{margin:14px 0 4px;font-size:22px}
+  #modal .desc{color:#cfc7ff;font-size:14px;line-height:1.5}
+  #modal ul{color:#cfc7ff;font-size:14px;line-height:1.7;padding-left:18px}
+  #modal .close{width:100%;background:#ffe600;color:#1a0533;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Loja do Fortnite</h1>
+  <div class="sub">Confira a loja de hoje sem abrir o jogo 🎮</div>
+</header>
+
+<div class="card">
+  <div class="lbl">Use meu código de apoiador</div>
+  <div class="code">iurygamer</div>
+  <button class="btn-copy" onclick="copyCode()">📋 Copiar código</button>
+</div>
+
+<div class="social">
+  <button class="btn-yt" onclick="openUrl('https://youtube.com/@moreiragamerr')">▶ YouTube @moreiragamerr</button>
+  <button class="btn-tt" onclick="openUrl('https://www.tiktok.com/@moreiragamerr')">♪ TikTok</button>
+</div>
+
+<div class="meta">
+  <span id="updated">Carregando a loja…</span>
+  <span>Próxima loja em <b id="countdown">--:--:--</b></span>
+</div>
+
+<div class="search"><input id="q" type="search" placeholder="🔎 Buscar item… (ex.: Hulk, gesto, música)"></div>
+<div class="chips" id="chips"></div>
+
+<main id="main"><div class="status">Carregando ofertas de hoje…</div></main>
+
+<footer>
+  A loja gira todo dia às 21:10 (horário de Brasília) — abra o app depois disso pra ver a loja nova.<br>
+  App de fã, sem afiliação com a Epic Games. Dados: Fortnite-API.<br>
+  #EpicPartner — código de apoiador: <b>iurygamer</b>
+</footer>
+
+<div id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>
+const CODE = "iurygamer";
+const API = "https://fortnite-api.com/v2/shop?language=pt-BR";
+let ENTRIES = [], FILTER = "todos", QUERY = "";
+
+function copyCode(){
+  if (window.AndroidBridge) AndroidBridge.copyText(CODE);
+  else if (navigator.clipboard) navigator.clipboard.writeText(CODE).then(()=>alert("Código "+CODE+" copiado!"));
+  else prompt("Copie o código:", CODE);
+}
+function openUrl(u){
+  if (window.AndroidBridge) AndroidBridge.openUrl(u);
+  else window.open(u, "_blank");
+}
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const RARITY_COLORS = {common:"#b0b0b0",uncommon:"#5fd35f",rare:"#3fa9f5",epic:"#b04df0",legendary:"#f5a623",mythic:"#ffd700",marvel:"#e62117",dc:"#3f6ff5",icon:"#00e5d4",gaminglegends:"#7b5cff",starwars:"#ffe600",dark:"#8a2be2",frozen:"#9be7ff",lava:"#ff5722",shadow:"#555",slurp:"#00c8c8"};
+
+function catOf(e){
+  if (e.bundle) return "pacotes";
+  if (e.tracks && e.tracks.length) return "musicas";
+  if (e.cars && e.cars.length) return "carros";
+  if (e.instruments && e.instruments.length) return "instrumentos";
+  const t = e.brItems && e.brItems[0] && e.brItems[0].type && e.brItems[0].type.value;
+  if (t === "outfit") return "skins";
+  if (t === "emote") return "gestos";
+  return "outros";
+}
+const CATS = [["todos","Todos"],["skins","Skins"],["gestos","Gestos"],["pacotes","Pacotões"],["musicas","Músicas"],["carros","Carros"],["instrumentos","Instrumentos"],["outros","Outros"]];
+
+function nameOf(e){
+  return (e.bundle && e.bundle.name)
+    || (e.brItems && e.brItems[0] && e.brItems[0].name)
+    || (e.tracks && e.tracks[0] && e.tracks[0].title)
+    || (e.instruments && e.instruments[0] && e.instruments[0].name)
+    || (e.cars && e.cars[0] && e.cars[0].name)
+    || "Item da loja";
+}
+function imgOf(e){
+  if (e.bundle && e.bundle.image) return e.bundle.image;
+  const ri = e.newDisplayAsset && e.newDisplayAsset.renderImages && e.newDisplayAsset.renderImages[0];
+  if (ri && ri.image) return ri.image;
+  const b = e.brItems && e.brItems[0] && e.brItems[0].images;
+  if (b) return b.icon || b.featured || b.smallIcon;
+  if (e.tracks && e.tracks[0]) return e.tracks[0].albumArt;
+  const c = e.cars && e.cars[0] && e.cars[0].images;
+  if (c) return c.large || c.small;
+  const i = e.instruments && e.instruments[0] && e.instruments[0].images;
+  if (i) return i.large || i.small;
+  return "";
+}
+function typeOf(e){
+  if (e.bundle) return "Pacotão";
+  const b = e.brItems && e.brItems[0];
+  if (b && b.type) return b.type.displayValue || "";
+  if (e.tracks && e.tracks[0]) return "Música • " + (e.tracks[0].artist || "");
+  const c = e.cars && e.cars[0];
+  if (c && c.type) return c.type.displayValue || "Carro";
+  const i = e.instruments && e.instruments[0];
+  if (i && i.type) return i.type.displayValue || "Instrumento";
+  return "";
+}
+function rarityOf(e){
+  const r = (e.brItems && e.brItems[0] && e.brItems[0].rarity)
+    || (e.cars && e.cars[0] && e.cars[0].rarity)
+    || (e.instruments && e.instruments[0] && e.instruments[0].rarity);
+  return r ? r.value : "";
+}
+
+function renderChips(){
+  document.getElementById("chips").innerHTML = CATS.map(([k,label]) =>
+    `<button class="chip ${FILTER===k?"on":""}" onclick="setFilter('${k}')">${label}</button>`).join("");
+}
+function setFilter(k){ FILTER = k; renderChips(); render(); }
+
+function render(){
+  const main = document.getElementById("main");
+  const q = QUERY.trim().toLowerCase();
+  const list = ENTRIES.filter(e =>
+    (FILTER === "todos" || catOf(e) === FILTER) &&
+    (!q || nameOf(e).toLowerCase().includes(q) || typeOf(e).toLowerCase().includes(q)));
+  if (!list.length){ main.innerHTML = `<div class="status">Nenhum item encontrado 😕</div>`; return; }
+  const groups = new Map();
+  for (const e of list){
+    const sec = ((e.layout && e.layout.name) || "Destaques").trim();
+    if (!groups.has(sec)) groups.set(sec, []);
+    groups.get(sec).push(e);
+  }
+  let html = "";
+  for (const [sec, items] of groups){
+    html += `<section><h2>${esc(sec)}</h2><div class="grid">`;
+    for (const e of items){
+      const idx = ENTRIES.indexOf(e);
+      const off = e.regularPrice > e.finalPrice ? Math.round((1 - e.finalPrice/e.regularPrice)*100) : 0;
+      html += `<div class="item" style="border-bottom-color:${RARITY_COLORS[rarityOf(e)]||"#888"}" onclick="showItem(${idx})">
+        <img loading="lazy" src="${esc(imgOf(e))}" alt="">
+        <div class="info">
+          <div class="name">${esc(nameOf(e))}</div>
+          <div class="type">${esc(typeOf(e))}</div>
+          <div class="price"><img src="https://fortnite-api.com/images/vbuck.png" alt="V-Bucks">${e.finalPrice.toLocaleString("pt-BR")}
+          ${off ? `<span class="old">${e.regularPrice.toLocaleString("pt-BR")}</span><span class="off">-${off}%</span>` : ""}</div>
+        </div></div>`;
+    }
+    html += `</div></section>`;
+  }
+  main.innerHTML = html;
+}
+
+function showItem(idx){
+  const e = ENTRIES[idx];
+  const parts = [];
+  (e.brItems||[]).forEach(b => parts.push(b.name + (b.type ? " ("+b.type.displayValue+")" : "")));
+  (e.tracks||[]).forEach(t => parts.push(t.title + " — " + (t.artist||"")));
+  (e.cars||[]).forEach(c => parts.push(c.name));
+  (e.instruments||[]).forEach(i => parts.push(i.name));
+  const desc = (e.brItems && e.brItems[0] && e.brItems[0].description) || "";
+  const out = e.outDate ? new Date(e.outDate).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
+  document.getElementById("modalBox").innerHTML = `
+    <img class="hero" src="${esc(imgOf(e))}" alt="">
+    <h3>${esc(nameOf(e))}</h3>
+    <div class="type" style="color:#a99fe0;text-transform:uppercase;font-size:12px">${esc(typeOf(e))}</div>
+    <div class="price" style="font-size:20px"><img src="https://fortnite-api.com/images/vbuck.png" alt="V-Bucks">${e.finalPrice.toLocaleString("pt-BR")} V-Bucks
+    ${e.regularPrice > e.finalPrice ? `<span class="old">${e.regularPrice.toLocaleString("pt-BR")}</span>` : ""}</div>
+    ${desc ? `<p class="desc">${esc(desc)}</p>` : ""}
+    ${parts.length > 1 ? `<p class="desc"><b>Itens incluídos:</b></p><ul>${parts.map(p=>"<li>"+esc(p)+"</li>").join("")}</ul>` : ""}
+    ${out ? `<p class="desc">Sai da loja em: <b>${out}</b> (Brasília)</p>` : ""}
+    <button class="btn-copy" onclick="copyCode()">📋 Copiar código ${CODE}</button>
+    <button class="close" onclick="closeModal()">Fechar</button>`;
+  document.getElementById("modal").style.display = "block";
+  window.scrollTo(0,0);
+}
+function closeModal(){ document.getElementById("modal").style.display = "none"; }
+document.getElementById("modal").addEventListener("click", ev => { if (ev.target.id === "modal") closeModal(); });
+document.getElementById("q").addEventListener("input", ev => { QUERY = ev.target.value; render(); });
+
+function tickCountdown(){
+  // Próxima virada: 21:10 America/Sao_Paulo (UTC-3 fixo)
+  const now = new Date();
+  const brt = new Date(now.getTime() - 3*3600*1000);
+  let target = Date.UTC(brt.getUTCFullYear(), brt.getUTCMonth(), brt.getUTCDate(), 21, 10, 0) + 3*3600*1000;
+  if (target <= now.getTime()) target += 24*3600*1000;
+  let s = Math.floor((target - now.getTime())/1000);
+  const h = String(Math.floor(s/3600)).padStart(2,"0"), m = String(Math.floor(s%3600/60)).padStart(2,"0"), ss = String(s%60).padStart(2,"0");
+  document.getElementById("countdown").textContent = `${h}:${m}:${ss}`;
+}
+setInterval(tickCountdown, 1000); tickCountdown();
+
+async function load(){
+  renderChips();
+  try {
+    const r = await fetch(API);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    ENTRIES = (j.data && j.data.entries) || [];
+    const when = new Date().toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    document.getElementById("updated").innerHTML = `<b>${ENTRIES.length} ofertas</b> • atualizado ${when}`;
+    render();
+  } catch (err) {
+    document.getElementById("updated").textContent = "Sem conexão com a loja";
+    document.getElementById("main").innerHTML =
+      `<div class="status">Não consegui carregar a loja 😕<br>Confira sua internet e tente de novo.<br><button onclick="location.reload()">Tentar de novo</button></div>`;
+  }
+}
+load();
+</script>
+</body>
+</html>
