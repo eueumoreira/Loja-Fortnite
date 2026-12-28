@@ -1,0 +1,96 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gerar ícones (PNG) se não existirem
+        run: |
+          python3 - <<'PY'
+          import os, struct, zlib
+          def png(size, path):
+              # fundo roxo escuro com faixa amarela no meio (ícone simples)
+              rows = b""
+              for y in range(size):
+                  row = b"\x00"
+                  for x in range(size):
+                      if size*0.42 < y < size*0.58:
+                          row += bytes((255,230,0,255))
+                      else:
+                          row += bytes((43,16,101,255))
+                  rows += row
+              def chunk(t, d):
+                  c = struct.pack(">I", len(d)) + t + d
+                  return c + struct.pack(">I", zlib.crc32(t+d) & 0xffffffff)
+              data = b"\x89PNG\r\n\x1a\n"
+              data += chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+              data += chunk(b"IDAT", zlib.compress(rows))
+              data += chunk(b"IEND", b"")
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              open(path, "wb").write(data)
+          for folder, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              p = f"res/mipmap-{folder}/ic_launcher.png"
+              if not os.path.exists(p):
+                  png(size, p)
+          print("icones ok")
+          PY
+
+      - name: Compilar APK (aapt2 + javac + d8 + zipalign + apksigner)
+        run: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BT="$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)"
+          BT="${BT%/}"
+          PLAT="$(ls -d "$SDK"/platforms/android-*/ | sort -V | tail -1)"
+          ANDROID_JAR="${PLAT}android.jar"
+          echo "build-tools: $BT"
+          echo "android.jar: $ANDROID_JAR"
+          rm -rf build && mkdir -p build/classes build/dex
+          "$BT/aapt2" compile --dir res -o build/res.zip
+          "$BT/aapt2" link -o build/base.apk -I "$ANDROID_JAR" \
+            --manifest AndroidManifest.xml -A assets build/res.zip
+          javac -encoding UTF-8 -source 17 -target 17 -cp "$ANDROID_JAR" \
+            -d build/classes src/com/moreiragamerr/lojafortnite/MainActivity.java
+          "$BT/d8" --lib "$ANDROID_JAR" --min-api 24 --output build/dex \
+            build/classes/com/moreiragamerr/lojafortnite/*.class
+          (cd build/dex && zip -q ../base.apk classes.dex)
+          "$BT/zipalign" -f 4 build/base.apk build/aligned.apk
+          keytool -genkeypair -keystore debug.keystore -storepass android \
+            -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=MoreiraGamerr, O=MoreiraGamerr, C=BR"
+          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
+            --ks-key-alias androiddebugkey --key-pass pass:android \
+            --out loja-fortnite.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose loja-fortnite.apk
+          ls -lh loja-fortnite.apk
+
+      - name: Publicar APK como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: loja-fortnite-apk
+          path: loja-fortnite.apk
+
+      - name: Publicar na Release "latest" (download direto)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest loja-fortnite.apk \
+            --title "Loja do Fortnite — APK mais recente" \
+            --notes "Baixa o loja-fortnite.apk e instala no Android. Código de apoiador: iurygamer. A loja atualiza sozinha todo dia às 21:10 (Brasília)."
