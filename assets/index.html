@@ -42,6 +42,21 @@
   .price .off{background:#00c853;color:#fff;border-radius:6px;padding:1px 5px;font-size:11px}
   .status{padding:40px 20px;text-align:center;color:#cfc7ff;font-size:16px}
   .status button{margin-top:14px;background:#ffe600;color:#1a0533}
+  .tabs{display:flex;gap:10px;margin:16px 16px 0}
+  .tabs button{flex:1;background:#241259;color:#cfc7ff;border:1px solid #4a3a8a}
+  .tabs button.on{background:#ffe600;color:#1a0533}
+  .alert{background:#1c1145;border-radius:14px;padding:12px 14px;margin:0 16px 10px;border-left:5px solid #4a3a8a;display:flex;gap:12px}
+  .alert.vb-card{border-left-color:#ffe600;background:linear-gradient(135deg,#2a1a63,#1c1145)}
+  .alert .micon{width:52px;height:52px;border-radius:10px;background:#2a1a63;flex:0 0 auto}
+  .alert .where{color:#fff;font-weight:800}
+  .alert .pow{color:#a99fe0;font-size:13px;margin-top:1px}
+  .alert .vb{font-size:20px;font-weight:900;color:#ffe600}
+  .rew{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:14px}
+  .rew img{width:26px;height:26px;border-radius:6px;background:#2a1a63}
+  .rew .rar{font-size:11px;text-transform:uppercase;color:#a99fe0}
+  .stw-meta{margin:0 16px 4px;display:flex;justify-content:space-between;gap:10px;color:#cfc7ff;font-size:13px;flex-wrap:wrap}
+  .stw-meta b{color:#ffe600}
+  .warn{margin:12px 16px;background:#2a1a63;border:1px solid #4a3a8a;border-radius:12px;padding:12px 14px;color:#cfc7ff;font-size:14px;line-height:1.5}
   footer{padding:28px 16px 36px;text-align:center;color:#8f84c9;font-size:12px;line-height:1.6}
   #modal{display:none;position:fixed;inset:0;background:rgba(5,2,20,.88);z-index:10;padding:20px;overflow-y:auto}
   #modal .box{background:#1c1145;border-radius:18px;max-width:480px;margin:24px auto;padding:18px}
@@ -69,6 +84,12 @@
   <button class="btn-tt" onclick="openUrl('https://www.tiktok.com/@moreiragamerr')">♪ TikTok</button>
 </div>
 
+<div class="tabs">
+  <button id="tab-loja" class="on" onclick="showTab('loja')">🛒 Loja</button>
+  <button id="tab-stw" onclick="showTab('stw')">⛈️ Alertas STW</button>
+</div>
+
+<div id="view-loja">
 <div class="meta">
   <span id="updated">Carregando a loja…</span>
   <span>Próxima loja em <b id="countdown">--:--:--</b></span>
@@ -78,10 +99,20 @@
 <div class="chips" id="chips"></div>
 
 <main id="main"><div class="status">Carregando ofertas de hoje…</div></main>
+</div>
+
+<div id="view-stw" style="display:none">
+  <section><h2>⛈️ Alertas do Salve o Mundo</h2></section>
+  <div class="warn">💡 V-Bucks nos alertas só pra quem comprou o <b>Pacote de Fundador antes de junho de 2020</b>. Quem não é fundador recebe <b>Tickets de Raio-X</b> no lugar. Os alertas viram todo dia às <b>21:00</b> (Brasília).</div>
+  <div class="stw-meta" id="stwMeta"></div>
+  <div class="search"><input id="stwQ" type="search" placeholder="🔎 Buscar alerta… (ex.: herói, moeda, Picos)"></div>
+  <div class="chips" id="stwChips"></div>
+  <div id="stwList"><div class="status">Carregando alertas de hoje…</div></div>
+</div>
 
 <footer>
   A loja gira todo dia às 21:10 (horário de Brasília) — abra o app depois disso pra ver a loja nova.<br>
-  App de fã, sem afiliação com a Epic Games. Dados: Fortnite-API.<br>
+  App de fã, sem afiliação com a Epic Games. Dados: Fortnite-API e STW Now (alertas).<br>
   #EpicPartner — código de apoiador: <b>iurygamer</b>
 </footer>
 
@@ -251,6 +282,80 @@ async function load(){
   }
 }
 load();
+
+// ===== Alertas do Salve o Mundo (todos os alertas do dia) =====
+const STW_JSON = "https://eueumoreira.github.io/Loja-Fortnite/alertas-stw.json";
+let STW_LOADED = false, STW_ALERTS = [], STW_FILTER = "todos", STW_QUERY = "", STW_META = null;
+function showTab(t){
+  document.getElementById("view-loja").style.display = t === "loja" ? "" : "none";
+  document.getElementById("view-stw").style.display = t === "stw" ? "" : "none";
+  document.getElementById("tab-loja").classList.toggle("on", t === "loja");
+  document.getElementById("tab-stw").classList.toggle("on", t === "stw");
+  if (t === "stw" && !STW_LOADED) loadStw();
+}
+const STW_CATS = [["todos","Todos"],["vbucks","🪙 V-Bucks"],["Hero","Heróis"],["Survivor","Sobreviventes"],["Defender","Defensores"],["Resource","Recursos"]];
+function renderStwChips(){
+  document.getElementById("stwChips").innerHTML = STW_CATS.map(([k,label]) =>
+    `<button class="chip ${STW_FILTER===k?"on":""}" onclick="setStwFilter('${k}')">${label}</button>`).join("");
+}
+function setStwFilter(k){ STW_FILTER = k; renderStwChips(); renderStw(); }
+function stwMatches(a){
+  if (STW_FILTER === "vbucks" && !a.vbucks) return false;
+  if (STW_FILTER !== "todos" && STW_FILTER !== "vbucks" &&
+      !(a.rewards || []).some(r => r.type === STW_FILTER || (STW_FILTER === "Survivor" && r.type === "Leader"))) return false;
+  const q = STW_QUERY.trim().toLowerCase();
+  if (!q) return true;
+  const hay = [a.name, a.namePt, a.zone, a.zonePt, ...(a.rewards || []).flatMap(r => [r.name, r.namePt, r.typePt])].join(" ").toLowerCase();
+  return hay.includes(q);
+}
+function renderStw(){
+  const box = document.getElementById("stwList");
+  const list = STW_ALERTS.filter(stwMatches);
+  if (!list.length){
+    box.innerHTML = STW_FILTER === "vbucks"
+      ? `<div class="status">😕 Hoje não tem alerta de V-Bucks.<br>Mas tem ${STW_ALERTS.length} outros alertas — toca em “Todos” pra ver!</div>`
+      : `<div class="status">Nenhum alerta encontrado 😕</div>`;
+    return;
+  }
+  let html = "", lastZone = null;
+  for (const a of list){
+    if (!a.vbucks && a.zonePt !== lastZone){ html += `<section><h2>${esc(a.zonePt)}</h2></section>`; lastZone = a.zonePt; }
+    if (a.vbucks) lastZone = null;
+    const rewards = (a.rewards || []).map(r => `
+      <div class="rew">${r.icon ? `<img loading="lazy" src="${esc(r.icon)}" alt="">` : ""}
+        <span><b>${r.qty > 1 ? r.qty + "× " : ""}${esc(r.namePt || r.name)}</b>
+        <span class="rar">${esc(r.typePt || "")}${r.rarityPt ? " • " + esc(r.rarityPt) : ""}</span></span></div>`).join("");
+    html += `<div class="alert ${a.vbucks ? "vb-card" : ""}">
+      ${a.icon ? `<img class="micon" loading="lazy" src="${esc(a.icon)}" alt="">` : ""}
+      <div>
+        ${a.vbucks ? `<div class="vb">🪙 ${a.vbucks} V-Bucks</div>` : ""}
+        <div class="where">${esc(a.namePt || a.name)} — ${esc(a.zonePt || a.zone)}</div>
+        <div class="pow">Poder recomendado: <b>${a.power}</b>${a.four ? " • missão de 4 jogadores" : ""}</div>
+        ${rewards}
+      </div></div>`;
+  }
+  box.innerHTML = html;
+}
+async function loadStw(){
+  STW_LOADED = true;
+  const box = document.getElementById("stwList");
+  try {
+    const r = await fetch(STW_JSON + "?t=" + Date.now());
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    STW_ALERTS = j.alerts || [];
+    STW_META = j;
+    const when = j.updated ? new Date(j.updated).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
+    document.getElementById("stwMeta").innerHTML =
+      `<span><b>${j.totalAlerts ?? STW_ALERTS.length} alertas</b> hoje • <b>${j.totalVbucks || 0} V-Bucks</b> no total</span><span>atualizado ${when}</span>`;
+    renderStwChips();
+    renderStw();
+  } catch (err) {
+    STW_LOADED = false;
+    box.innerHTML = `<div class="status">Não consegui carregar os alertas 😕<br><button onclick="loadStw()">Tentar de novo</button></div>`;
+  }
+}
+document.getElementById("stwQ").addEventListener("input", ev => { STW_QUERY = ev.target.value; renderStw(); });
 </script>
 </body>
 </html>
