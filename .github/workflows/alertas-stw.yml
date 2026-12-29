@@ -1,0 +1,74 @@
+name: Alertas STW
+on:
+  schedule:
+    - cron: "5 0 * * *"   # 00:05 UTC = 21:05 Brasília, logo após a virada dos alertas
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar todos os alertas do Salve o Mundo (STW Now)
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, datetime
+
+          ZONE_PT = {"Stonewood":"Floresta Pétrea","Plankerton":"Plankerton","Canny Valley":"Vale Canny",
+           "Twine Peaks":"Picos Torcidos","Frozen Fjords Venture Zone":"Fiordes Congelados (Ventures)",
+           "Ventures":"Ventures","Hexylvania":"Hexylvania"}
+          MISSION_PT = {"Ride The Lightning":"Domine o Raio","Fight the Storm":"Lute contra a Tempestade",
+           "Fight Category 2 Storm":"Tempestade Categoria 2","Fight Category 3 Storm":"Tempestade Categoria 3",
+           "Fight Category 4 Storm":"Tempestade Categoria 4","Retrieve the Data":"Recupere os Dados",
+           "Evacuate the Shelter":"Evacue o Abrigo","Repair the Shelter":"Repare o Abrigo",
+           "Resupply":"Reabastecimento","Destroy The Encampments":"Destrua os Acampamentos",
+           "Eliminate and Collect":"Elimine e Colete","Hunt the Titan":"Cace o Titã",
+           "Rescue the Survivors":"Resgate os Sobreviventes","Deliver The Bomb":"Entregue a Bomba",
+           "Refuel the Homebase":"Reabasteça a Base","Build the Radar Grid":"Construa a Rede de Radar",
+           "Protect The Presents":"Proteja os Presentes","Launch the Rocket":"Lance o Foguete","The Portal":"O Portal"}
+          REWARD_PT = {"Survivor":"Sobrevivente","Defender":"Defensor","Campaign Event Currency":"Moeda do Evento",
+           "Venture XP":"XP de Ventures","Pure Drop of Rain":"Gota Pura de Chuva","Eye of the Storm":"Olho da Tempestade",
+           "Lightning in a Bottle":"Raio Engarrafado","Storm Shard":"Fragmento da Tempestade",
+           "X-Ray Tickets":"Tickets de Raio-X","V-Bucks":"V-Bucks","Gold":"Ouro","People XP":"XP de Pessoal",
+           "Schematic XP":"XP de Esquema","Hero XP":"XP de Herói","Survivor XP":"XP de Sobrevivente"}
+          TYPE_PT = {"Hero":"Herói","Leader":"Líder","Survivor":"Sobrevivente","Defender":"Defensor","Resource":"Recurso"}
+          RARITY_PT = {"Common":"Comum","Uncommon":"Incomum","Rare":"Raro","Epic":"Épico","Legendary":"Lendário","Mythic":"Mítico"}
+          RARITY_RANK = {"Mythic":6,"Legendary":5,"Epic":4,"Rare":3,"Uncommon":2,"Common":1}
+          ZONE_ORDER = ["Stonewood","Plankerton","Canny Valley","Twine Peaks","Frozen Fjords Venture Zone"]
+
+          req = urllib.request.Request("https://stw.minex.dev/api/alerts", headers={"User-Agent":"loja-fortnite-app"})
+          data = json.load(urllib.request.urlopen(req, timeout=30))
+          alerts = []
+          for a in data.get("alerts", []):
+              rewards = []
+              vbucks = 0
+              for r in a.get("alert", []):
+                  if "v-bucks" in (r.get("name") or "").lower() or "vbucks" in (r.get("name") or "").lower():
+                      vbucks += r.get("quantity") or 0
+                  rewards.append({"name": r.get("name"), "namePt": REWARD_PT.get(r.get("name"), r.get("name")),
+                      "type": r.get("type"), "typePt": TYPE_PT.get(r.get("type"), r.get("type")),
+                      "rarity": r.get("rarity"), "rarityPt": RARITY_PT.get(r.get("rarity"), r.get("rarity")),
+                      "qty": r.get("quantity") or 1, "icon": r.get("icon")})
+              alerts.append({"zone": a.get("zone"), "zonePt": ZONE_PT.get(a.get("zone"), a.get("zone")),
+                  "name": a.get("name"), "namePt": MISSION_PT.get(a.get("name"), a.get("name")),
+                  "icon": a.get("icon"), "power": a.get("powerLevel"), "four": bool(a.get("is4Player")),
+                  "vbucks": vbucks, "rewards": rewards})
+          def sort_key(a):
+              best = max([RARITY_RANK.get(r["rarity"], 0) for r in a["rewards"]] or [0])
+              zone_i = ZONE_ORDER.index(a["zone"]) if a["zone"] in ZONE_ORDER else 99
+              return (0 if a["vbucks"] else 1, -a["vbucks"], zone_i, a["power"] or 0, -best)
+          alerts.sort(key=sort_key)
+          out = {"totalVbucks": sum(a["vbucks"] for a in alerts), "totalAlerts": len(alerts),
+                 "alerts": alerts, "updated": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                 "source": "stw.minex.dev"}
+          open("docs/alertas-stw.json", "w").write(json.dumps(out, ensure_ascii=False))
+          print(out["totalAlerts"], "alertas,", out["totalVbucks"], "V-Bucks")
+          PY
+      - name: Commitar se mudou
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/alertas-stw.json
+          git diff --cached --quiet || git commit -m "Alertas STW do dia"
+          git push
